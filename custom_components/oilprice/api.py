@@ -172,6 +172,26 @@ def _extract_prices_from_tables(soup: BeautifulSoup) -> dict[str, Optional[str]]
             elif header_text.startswith("0") and "柴油" in header_text:
                 values["die0"] = value
 
+        # 2026-11 网站改版适配: 纵向布局(每行 = 品名 | 价格 | 单位)
+        for row in table.select("tbody tr"):
+            cells = row.select("td")
+            if len(cells) < 2:
+                continue
+            name_text = _normalize_text(cells[0].get_text(" ", strip=True))
+            price_text = _normalize_price_value(
+                _normalize_text(cells[1].get_text(" ", strip=True))
+            )
+            if price_text is None:
+                continue
+            if "92" in name_text and "汽油" in name_text and values["gas92"] is None:
+                values["gas92"] = price_text
+            elif "95" in name_text and "汽油" in name_text and values["gas95"] is None:
+                values["gas95"] = price_text
+            elif "98" in name_text and "汽油" in name_text and values["gas98"] is None:
+                values["gas98"] = price_text
+            elif name_text.startswith("0") and "柴油" in name_text and values["die0"] is None:
+                values["die0"] = price_text
+
     return values
 
 
